@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>d8-map</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="map-root" class="map-root hidden">
+        <aside class="side">
+            <div class="side-header">
+                <span class="title">WORLD MAP</span>
+                <span id="world-name" class="world-name"></span>
+            </div>
+
+            <div class="section">
+                <label class="label">LAYERS</label>
+                <div class="btn-grid">
+                    <button id="btn-pois" class="seg-btn active">POIs</button>
+                    <button id="btn-blips" class="seg-btn active">Blips</button>
+                    <button id="btn-names" class="seg-btn active">Labels</button>
+                    <button id="btn-hd" class="seg-btn" title="Switch between the 2048 px and the 4096 px image">HD image</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">POI TIERS</label>
+                <div id="tiers" class="tier-row"></div>
+                <div class="legend">
+                    <span><i class="dot trader"></i>Trader</span>
+                    <span><i class="dot blip"></i>Blip</span>
+                    <span><i class="dot wp"></i>Waypoint</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <label class="label">WAYPOINT</label>
+                <div id="wp-card" class="card">
+                    <div id="wp-text" class="card-text">None set. Right-click the map to place one.</div>
+                    <div class="btn-row">
+                        <button id="btn-wp-show" class="btn" disabled>SHOW</button>
+                        <button id="btn-wp-clear" class="btn" disabled>CLEAR</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section grow">
+                <label class="label">CONTROLS</label>
+                <ul class="help">
+                    <li><b>Drag</b> move</li>
+                    <li><b>Wheel</b> zoom</li>
+                    <li><b>Right-click</b> set / clear waypoint</li>
+                    <li><b>C</b> center on you</li>
+                    <li><b><span id="help-key">M</span> / Esc</b> close</li>
+                </ul>
+            </div>
+
+            <div class="section stats">
+                <span id="stat-pois">0 POIs</span>
+                <span id="stat-blips">0 blips</span>
+            </div>
+        </aside>
+
+        <main id="stage" class="stage">
+            <canvas id="map-canvas"></canvas>
+            <div id="loading" class="loading">Loading the map...</div>
+            <div id="tip" class="tip hidden"></div>
+            <div id="toast" class="toast hidden"></div>
+            <button id="btn-close" class="icon-btn close">ESC</button>
+            <div class="zoom-ctl">
+                <button id="btn-zoom-in" class="icon-btn">+</button>
+                <button id="btn-zoom-out" class="icon-btn">&minus;</button>
+                <button id="btn-center" class="icon-btn" title="Center on you">&#9678;</button>
+            </div>
+            <div class="hud-bar">
+                <span id="cursor" class="pill">&ndash;</span>
+                <span id="zoom-tag" class="pill faint">1.0x</span>
+                <span id="me" class="pill accent">&ndash;</span>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# d8-map
+
+A full-screen world map for any Day8 server, in the DAY8 Minimal Dark look of the other d8 addons.
+
+- The world image (roads, water, biomes, relief), standard or HD, with drag-pan and wheel-zoom
+- Your position and heading, centred when the map opens
+- Every POI of the world, filtered by difficulty tier; traders highlighted and labelled early
+- The server's blips, refreshed while the map is open
+- A personal waypoint: right-click to set it, right-click it (or CLEAR) to remove it. The server shows it as a
+  blip only you see (map and compass) and keeps it across a live `ensure`
+- The world coordinates under the cursor (`1050 E · 692 N`, negative values read as W / S)
+
+Open and close with `M` (rebindable in the Day8 key settings) or `Esc`. `C` centres the map on you.
+
+Requires Day8Core 0.7.174 or newer.
+
+## Built only on public natives
+
+The map page gets all of its data through four client natives, each wrapped in one NUI callback in
+`client/main.lua`:
+
+| Native | What the map uses it for |
+| --- | --- |
+| `GetWorldMap({ hd = bool })` | world name, bounds and how many image parts there are |
+| `GetWorldMapPart(i)` | the image, piece by piece (joined in the page into one data URL) |
+| `GetMapPOIs(offset)` | every POI, 500 per page |
+| `GetMapBlips()` | the blips this player sees |
+
+The waypoint uses `AddBlip` with `visibleTo = { source }` and `SetResourceKvp` on the server. Nothing else, so
+copy this resource to make your own map.
+
+Open `html/index.html?demo=1` in a browser to work on the page with generated data.
+
+## Config
+
+Copy `config.default.lua` to `config.lua`.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Key` | `'M'` | default key that opens and closes the map |
+| `HdByDefault` | `false` | load the 4096 px image until a player picks with the HD button |
+| `ShowPOIs` | `true` | draw the world's POIs |
+| `MinTierShown` | `1` | lowest POI tier shown when the map first opens (0 - 5) |
+| `BlipRefreshSeconds` | `2` | how often blips are fetched again while the map is open |
+| `WaypointColor` | `{ r = 227, g = 86, b = 26 }` | waypoint colour on the map and the compass |
+| `WaypointReachedDistance` | `20` | the waypoint is removed within this many meters (0 = never) |
+
+## Exports and events
+
+Client:
+
+```lua
+exports['d8-map']:OpenMap({ center = { x = 100, z = -250 }, zoom = 4 }) -- both optional
+exports['d8-map']:CloseMap()
+exports['d8-map']:IsOpen()
+
+TriggerEvent('d8-map:open', { center = { x = 100, z = -250 }, zoom = 4 })
+TriggerEvent('d8-map:close')
+```
+
+Server:
+
+```lua
+exports['d8-map']:SetWaypoint(source, x, z, 'Meeting point') -- returns false outside the world
+exports['d8-map']:ClearWaypoint(source)
+```
