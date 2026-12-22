@@ -212,11 +212,15 @@ RegisterNUICallback('close', function(_, cb)
     cb({ ok = true })
 end)
 
--- The page sends its choices when one changes and when the map closes; only a real change is written.
+-- The page sends its choices when one changes and when the map closes; only a real change is written. A field the
+-- page leaves out (the zoom, when the player did not zoom themselves) keeps what was kept.
 RegisterNUICallback('prefs', function(data, cb)
     local clean = cleanPrefs(data)
     if clean then
-        prefs = clean
+        local merged = {}
+        for k, v in pairs(prefs or {}) do merged[k] = v end
+        for k, v in pairs(clean) do merged[k] = v end
+        prefs = merged
         Memory.save('prefs', prefs)
     end
     cb({ ok = true })

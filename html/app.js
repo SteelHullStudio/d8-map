@@ -44,6 +44,7 @@
         tiers: new Set([1, 2, 3, 4, 5]),
         settingsApplied: false,
         prefsApplied: false,
+        ownZoom: null, // the zoom the player chose (wheel, buttons); a zoom asked for by whatever opened the map is not kept
         key: 'm',
         blipRefreshMs: 2000,
         blipTimer: null,
@@ -469,7 +470,7 @@
         if (!p || typeof p !== 'object' || state.prefsApplied) return;
         state.prefsApplied = true;
         const z = Number(p.zoom);
-        if (Number.isFinite(z) && z > 0) state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+        if (Number.isFinite(z) && z > 0) state.zoom = state.ownZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
         ['showPois', 'showBlips', 'showNames', 'hd'].forEach((k) => { if (typeof p[k] === 'boolean') state[k] = p[k]; });
         if (typeof p.tiers === 'string') state.tiers = new Set([0, 1, 2, 3, 4, 5].filter((t) => p.tiers.includes(String(t))));
         renderToggles();
@@ -478,14 +479,15 @@
     // Tell the client what the player chose now; the client writes it only when it changed.
     function rememberPrefs() {
         if (DEMO || !state.settingsApplied) return;
-        post('prefs', {
-            zoom: Math.round(state.zoom * 100) / 100,
+        const p = {
             showPois: state.showPois,
             showBlips: state.showBlips,
             showNames: state.showNames,
             hd: state.hd,
             tiers: [...state.tiers].sort().join(''),
-        });
+        };
+        if (state.ownZoom) p.zoom = Math.round(state.ownZoom * 100) / 100;
+        post('prefs', p);
     }
 
     function openMap(d) {
@@ -530,7 +532,7 @@
 
     function zoomAt(sx, sy, factor) {
         const [wx, wz] = toWorld(sx, sy);
-        state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, state.zoom * factor));
+        state.zoom = state.ownZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, state.zoom * factor));
         const [nx, nz] = toWorld(sx, sy);
         // Keep the point under the cursor where it is.
         state.camX += wx - nx;
@@ -541,7 +543,7 @@
     function focusOn(o, minZoom) {
         state.camX = o.x;
         state.camZ = o.z;
-        if (minZoom) state.zoom = Math.max(state.zoom, minZoom);
+        if (minZoom && state.zoom < minZoom) state.zoom = state.ownZoom = minZoom;
         draw();
     }
 
