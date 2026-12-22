@@ -43,6 +43,7 @@
         hd: false,
         tiers: new Set([1, 2, 3, 4, 5]),
         settingsApplied: false,
+        prefsApplied: false,
         key: 'm',
         blipRefreshMs: 2000,
         blipTimer: null,
@@ -456,15 +457,40 @@
         state.tiers = new Set([0, 1, 2, 3, 4, 5].filter((t) => t >= minTier));
         state.blipRefreshMs = Math.max(500, Number(s.blipRefreshMs) || 2000);
         if (Array.isArray(s.waypointColor) && s.waypointColor.length === 3) state.wpColor = `rgb(${s.waypointColor.map((v) => Math.round(Number(v) || 0)).join(',')})`;
-        // The player's own HD choice wins over the server default.
+        // The player's own HD choice wins over the server default (page storage, for a Day8Core without client storage).
         let saved = null;
         try { saved = localStorage.getItem('d8_map_hd'); } catch (e) { saved = null; }
         state.hd = saved === null ? s.hd === true : saved === '1';
         renderToggles();
     }
 
+    // The choices the client kept for this player (Day8Core client storage). Anything missing or odd keeps the default.
+    function applyPrefs(p) {
+        if (!p || typeof p !== 'object' || state.prefsApplied) return;
+        state.prefsApplied = true;
+        const z = Number(p.zoom);
+        if (Number.isFinite(z) && z > 0) state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+        ['showPois', 'showBlips', 'showNames', 'hd'].forEach((k) => { if (typeof p[k] === 'boolean') state[k] = p[k]; });
+        if (typeof p.tiers === 'string') state.tiers = new Set([0, 1, 2, 3, 4, 5].filter((t) => p.tiers.includes(String(t))));
+        renderToggles();
+    }
+
+    // Tell the client what the player chose now; the client writes it only when it changed.
+    function rememberPrefs() {
+        if (DEMO || !state.settingsApplied) return;
+        post('prefs', {
+            zoom: Math.round(state.zoom * 100) / 100,
+            showPois: state.showPois,
+            showBlips: state.showBlips,
+            showNames: state.showNames,
+            hd: state.hd,
+            tiers: [...state.tiers].sort().join(''),
+        });
+    }
+
     function openMap(d) {
         applySettings(d.settings);
+        applyPrefs(d.prefs);
         if (d.player) state.player = { x: Number(d.player.x) || 0, z: Number(d.player.z) || 0, heading: Number(d.player.heading) || 0 };
         if (d.waypoint !== undefined) state.waypoint = d.waypoint || null;
         state.open = true;
@@ -473,8 +499,9 @@
         const c = d.center && Number.isFinite(Number(d.center.x)) ? d.center : state.player;
         state.camX = Number(c.x) || 0;
         state.camZ = Number(c.z) || 0;
+        // A zoom asked for by the opener wins; otherwise the player's own last zoom stays (kept between sessions too).
         if (Number(d.zoom) > 0) state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(d.zoom)));
-        else if (state.zoom < 1.5) state.zoom = 1.5;
+        else if (!(state.zoom >= MIN_ZOOM)) state.zoom = 1.5;
         $('me').textContent = 'You · ' + fmtCoord(state.player.x, state.player.z);
         renderWaypoint();
         resize();
@@ -485,6 +512,7 @@
     }
 
     function closeMap() {
+        if (state.open) rememberPrefs();
         state.open = false;
         rootEl.classList.add('hidden');
         tipEl.classList.add('hidden');
@@ -597,16 +625,18 @@
         const t = Number(btn.dataset.tier);
         if (state.tiers.has(t)) state.tiers.delete(t); else state.tiers.add(t);
         renderToggles();
+        rememberPrefs();
         draw();
     });
 
-    $('btn-pois').addEventListener('click', () => { state.showPois = !state.showPois; renderToggles(); draw(); });
-    $('btn-blips').addEventListener('click', () => { state.showBlips = !state.showBlips; renderToggles(); draw(); });
-    $('btn-names').addEventListener('click', () => { state.showNames = !state.showNames; renderToggles(); draw(); });
+    $('btn-pois').addEventListener('click', () => { state.showPois = !state.showPois; renderToggles(); rememberPrefs(); draw(); });
+    $('btn-blips').addEventListener('click', () => { state.showBlips = !state.showBlips; renderToggles(); rememberPrefs(); draw(); });
+    $('btn-names').addEventListener('click', () => { state.showNames = !state.showNames; renderToggles(); rememberPrefs(); draw(); });
     $('btn-hd').addEventListener('click', () => {
         state.hd = !state.hd;
         try { localStorage.setItem('d8_map_hd', state.hd ? '1' : '0'); } catch (e) { /* page storage may be off */ }
         renderToggles();
+        rememberPrefs();
         state.img = null;
         loadImage();
     });

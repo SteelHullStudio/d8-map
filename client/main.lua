@@ -11,6 +11,83 @@ local function cfg(key, default)
     return default
 end
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Memory: what this player chose, kept on their own PC with Day8Core's client storage (SetResourceKvp in client
+-- scripts, Day8Core 0.7.217 and newer). On an older Day8Core nothing is kept and the defaults apply, as before. A kept
+-- value that is broken or from an older version never breaks anything: check() cleans it, or the default is used.
+-- save() writes only when the value differs from what was kept, so it can be called on every change.
+-- The same block is in d8-map, d8-minimap, d8-radar and d8-radio.
+-- ---------------------------------------------------------------------------------------------------------------
+local Memory = {}
+do
+    local set, get = rawget(_G, 'SetResourceKvp'), rawget(_G, 'GetResourceKvp')
+    Memory.available = type(set) == 'function' and type(get) == 'function'
+    local kept = {}
+    local function encode(v, depth)
+        depth = depth or 0
+        if type(v) == 'table' and depth < 8 then
+            local keys = {}
+            for k in pairs(v) do keys[#keys + 1] = k end
+            table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+            local parts = {}
+            for _, k in ipairs(keys) do parts[#parts + 1] = tostring(k) .. '=' .. encode(v[k], depth + 1) end
+            return '{' .. table.concat(parts, ',') .. '}'
+        end
+        return type(v) .. ':' .. tostring(v)
+    end
+    -- The kept value of key, cleaned by check(value) (returns the value to use, or nil), else fallback.
+    -- place: nil for every server, 'server' for the server the player is on now.
+    function Memory.load(key, check, fallback, place)
+        local value = fallback
+        if Memory.available then
+            local ok, v = pcall(get, key, place)
+            if ok and v ~= nil then
+                local fine, clean = pcall(check, v)
+                if fine and clean ~= nil then value = clean end
+            end
+        end
+        kept[(place or '') .. '|' .. key] = encode(value)
+        return value
+    end
+    -- Keeps value under key when it changed. True when it was written.
+    function Memory.save(key, value, place)
+        if not Memory.available then return false end
+        local id, enc = (place or '') .. '|' .. key, encode(value)
+        if kept[id] == enc then return false end
+        kept[id] = enc
+        return (pcall(set, key, value, place))
+    end
+end
+
+-- The map choices the page sends: zoom, the layers shown, HD and the POI tiers. Only known fields with sensible
+-- values are kept; nil when nothing usable is left.
+local function cleanPrefs(data)
+    if type(data) ~= 'table' then return nil end
+    local out, any = {}, false
+    local zoom = tonumber(data.zoom)
+    if zoom and zoom == zoom and zoom > -math.huge and zoom < math.huge then
+        out.zoom = math.floor(math.max(0.8, math.min(32, zoom)) * 100 + 0.5) / 100
+        any = true
+    end
+    for _, k in ipairs({ 'showPois', 'showBlips', 'showNames', 'hd' }) do
+        if type(data[k]) == 'boolean' then out[k] = data[k]; any = true end
+    end
+    -- Tiers as a string of digits ("12345"), so an empty choice survives the trip as "".
+    if type(data.tiers) == 'string' and #data.tiers <= 12 then
+        local seen, digits = {}, {}
+        for d in data.tiers:gmatch('[0-5]') do
+            if not seen[d] then seen[d] = true; digits[#digits + 1] = d end
+        end
+        table.sort(digits)
+        out.tiers = table.concat(digits)
+        any = true
+    end
+    return any and out or nil
+end
+
+-- The player's own map choices, the same on every server.
+local prefs = Memory.load('prefs', cleanPrefs, nil)
+
 -- The live position, when the game has the player loaded; otherwise the last one we heard of.
 local function samplePlayer()
     local ped = PlayerPedId()
@@ -35,6 +112,7 @@ local function openMap(opts)
         waypoint = waypoint or false,
         center = center or false,
         zoom = tonumber(opts.zoom) or false,
+        prefs = prefs or false,
         settings = {
             key = cfg('Key', 'M') and tostring(cfg('Key', 'M')) or '',
             hd = cfg('HdByDefault', false) == true,
@@ -131,6 +209,16 @@ end)
 
 RegisterNUICallback('close', function(_, cb)
     closeMap()
+    cb({ ok = true })
+end)
+
+-- The page sends its choices when one changes and when the map closes; only a real change is written.
+RegisterNUICallback('prefs', function(data, cb)
+    local clean = cleanPrefs(data)
+    if clean then
+        prefs = clean
+        Memory.save('prefs', prefs)
+    end
     cb({ ok = true })
 end)
 
