@@ -12,6 +12,19 @@ A full-screen world map for any Day8 server, in the DAY8 Minimal Dark look of th
 
 Open and close with `M` (rebindable in the Day8 key settings) or `Esc`. `C` centres the map on you.
 
+## One press, one map
+
+The game opens its own map window on `M` too, so one press would open both. With `ReplaceGameMap = true` (the
+default) d8-map switches the game's map window off while it runs (`SetWorldSystem('map', false)`) and hands it back
+with `ResetWorldSystem('map')` when it stops, and again after a game mode change resets the switch. The world image,
+POIs, blips and the waypoint on the compass keep working: the switch only closes the game's map window.
+
+It leaves the game's map alone when `day8_map` is set in `day8.cfg` (the owner decides), when the game's map is already
+off (a game mode or another resource), or when `Key = false`.
+
+Controller players reach the game's map only through its tab bar, which the switch also takes away, and d8-map needs a
+mouse. A server with controller players sets `ReplaceGameMap = false` and gives d8-map another `Key`.
+
 Requires Day8Core 0.7.174 or newer.
 
 ## Built only on public natives
@@ -38,6 +51,7 @@ Copy `config.default.lua` to `config.lua`.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `Key` | `'M'` | default key that opens and closes the map |
+| `ReplaceGameMap` | `true` | switch the game's own map window off while d8-map runs, so `M` opens one map |
 | `HdByDefault` | `false` | load the 4096 px image until a player picks with the HD button |
 | `ShowPOIs` | `true` | draw the world's POIs |
 | `MinTierShown` | `1` | lowest POI tier shown when the map first opens (0 - 5) |

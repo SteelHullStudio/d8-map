@@ -84,9 +84,48 @@ RegisterNetEvent('d8-map:resync', {
     if waypoints[source] then TriggerClientEvent('d8-map:waypoint', source, waypoints[source]) end
 end)
 
+-- =============================================================================
+-- The game's own map: one press of M, one map
+-- =============================================================================
+-- The game opens its map window on M too (PermanentActions.Map). While d8-map runs on that key, the game's map window
+-- is switched off with the world system 'map' and handed back with ResetWorldSystem when d8-map stops. A Lua switch is
+-- the server's, not this resource's: nothing undoes it on its own, so this keeps track of whether it was ours.
+local replacedGameMap = false
+
+local function ownerSetsMap()
+    local ok, v = pcall(GetConvar, 'day8_map', '')
+    return ok and type(v) == 'string' and v ~= ''
+end
+
+local function replaceGameMap()
+    if cfg('ReplaceGameMap', true) ~= true or not cfg('Key', 'M') then return end
+    if type(rawget(_G, 'SetWorldSystem')) ~= 'function' or type(rawget(_G, 'GetWorldSystem')) ~= 'function' then return end
+    if ownerSetsMap() then return end                  -- day8_map in day8.cfg: the owner's choice
+    local ok, on = pcall(GetWorldSystem, 'map')
+    if not ok or on == false then return end           -- already off: a game mode or another resource decided
+    if pcall(SetWorldSystem, 'map', false) then replacedGameMap = true end
+end
+
+local function handBackGameMap()
+    if not replacedGameMap then return end
+    replacedGameMap = false
+    if type(rawget(_G, 'ResetWorldSystem')) == 'function' then pcall(ResetWorldSystem, 'map') end
+end
+
+-- A new game mode resets every Lua switch: switch the game's map off again if it came back on.
+AddEventHandler('gameModeChanged', function()
+    replacedGameMap = false
+    replaceGameMap()
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then handBackGameMap() end
+end)
+
 -- Back after an ensure: bring the waypoints of players who are still on (same account) back, drop the rest.
 AddEventHandler('onResourceStart', function(name)
     if name ~= GetCurrentResourceName() then return end
+    replaceGameMap()
     local online = {}
     for _, s in ipairs(GetPlayers() or {}) do online[tostring(s)] = account(tonumber(s) or s) end
     for _, key in ipairs(GetResourceKvpKeys('wp:') or {}) do

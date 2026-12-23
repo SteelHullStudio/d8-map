@@ -6,6 +6,13 @@ Config = {
     -- own, for a server where another map already uses it; the export OpenMap and the event d8-map:open still work.
     Key = 'M',
 
+    -- The game has its own map on M as well, and one press would open both. true: the game's map window is switched
+    -- off while d8-map runs (SetWorldSystem 'map') and handed back when it stops, so M opens one map. Left alone when
+    -- day8_map is set in day8.cfg (the owner decides), when the game's map is already off, or when Key is false.
+    -- Controller players reach the game's map only through its tab bar, which this switches off too; d8-map itself
+    -- needs a mouse. A server with controller players sets false here and gives d8-map another Key.
+    ReplaceGameMap = true,
+
     -- Load the 4096 px image instead of the 2048 px one when a player has not chosen yet.
     -- The HD button on the map switches it per player (remembered in the page).
     HdByDefault = false,
