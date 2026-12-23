@@ -22,8 +22,9 @@ POIs, blips and the waypoint on the compass keep working: the switch only closes
 It leaves the game's map alone when `day8_map` is set in `day8.cfg` (the owner decides), when the game's map is already
 off (a game mode or another resource), or when `Key = false`.
 
-Controller players reach the game's map only through its tab bar, which the switch also takes away, and d8-map needs a
-mouse. A server with controller players sets `ReplaceGameMap = false` and gives d8-map another `Key`.
+Controllers need Day8Core 0.7.223 or newer: the left stick moves a cursor on the map, A drags it, the
+right stick zooms and B closes it. With an older Day8Core the page needs a mouse, and controller players reach the game's
+map only through its tab bar, which the switch also takes away; such a server sets `ReplaceGameMap = false`.
 
 Requires Day8Core 0.7.174 or newer.
 
