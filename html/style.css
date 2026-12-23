@@ -77,7 +77,7 @@ html, body {
 .world-name {
     color: var(--accent);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -94,7 +94,7 @@ html, body {
 .label {
     display: block;
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.1em;
     color: var(--muted);
     margin-bottom: 6px;
@@ -118,7 +118,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
 }
 
@@ -159,7 +159,7 @@ html, body {
     gap: 12px;
     margin-top: 8px;
     color: var(--faint);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .legend span {
@@ -181,7 +181,7 @@ html, body {
 
 .card-text {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
     margin-bottom: 8px;
 }
@@ -201,7 +201,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
     cursor: pointer;
@@ -220,7 +220,7 @@ html, body {
 .help {
     list-style: none;
     color: var(--faint);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.8;
 }
 
@@ -240,7 +240,7 @@ html, body {
     border-top: 1px solid var(--border);
     color: var(--faint);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
 }
 
@@ -300,7 +300,7 @@ html, body {
     position: absolute;
     top: 12px;
     right: 12px;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.08em;
 }
 
@@ -331,7 +331,7 @@ html, body {
     border-radius: var(--radius);
     color: var(--text);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -347,7 +347,7 @@ html, body {
     border-radius: var(--radius);
     white-space: nowrap;
     transform: translate(14px, -50%);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
 }
 
@@ -368,7 +368,15 @@ html, body {
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.04em;
     pointer-events: none;
 }
+
+/* A Steam Deck screen (1280 x 800 on 7 inches) and the controller cursor: text is at least 12 px and everything
+   clickable at least 32 px (measured with tools/page-bench). */
+button, select, input[type="text"], input[type="search"], input:not([type]) { min-height: 32px !important; }
+button { min-width: 32px !important; }
+input[type="range"] { height: 32px !important; }
+input[type="checkbox"] { width: 18px !important; height: 18px !important; }
+label.toggle, label.check { min-height: 32px !important; display: flex; align-items: center; }
