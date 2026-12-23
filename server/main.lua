@@ -1,5 +1,6 @@
 -- d8-map server: one personal waypoint per player, shown as a blip only that player sees (map and compass).
--- Waypoints are also kept on disk so a live ensure does not wipe them.
+-- Waypoints are also kept on disk so a live ensure does not wipe them. The one a player set is kept on their own PC as
+-- well (client/main.lua): they give it back when they return.
 
 local waypoints = {} -- [source] = { x, y, z, label }
 
@@ -77,11 +78,15 @@ end)
 RegisterNetEvent('d8-map:resync', {
     rate = 1,
     burst = 3,
-    maxBytes = 64,
-    args = {},
-}, function()
+    maxBytes = 256,
+    args = { 'number?', 'number?', 'string?' },
+}, function(x, z, label)
     local source = source
-    if waypoints[source] then TriggerClientEvent('d8-map:waypoint', source, waypoints[source]) end
+    if waypoints[source] then
+        TriggerClientEvent('d8-map:waypoint', source, waypoints[source])
+    elseif x and z then
+        setWaypoint(source, x, z, label)
+    end
 end)
 
 -- =============================================================================

@@ -7,7 +7,8 @@ A full-screen world map for any Day8 server, in the DAY8 Minimal Dark look of th
 - Every POI of the world, filtered by difficulty tier; traders highlighted and labelled early
 - The server's blips, refreshed while the map is open
 - A personal waypoint: right-click to set it, right-click it (or CLEAR) to remove it. The server shows it as a
-  blip only you see (map and compass) and keeps it across a live `ensure`
+  blip only you see (map and compass) and keeps it across a live `ensure`. When you come back to the server, or to a
+  world of your own, it is there again (Day8Core 0.7.217 or newer)
 - The world coordinates under the cursor (`1050 E · 692 N`, negative values read as W / S)
 
 Open and close with `M` (rebindable in the Day8 key settings) or `Esc`. `C` centres the map on you.
@@ -40,8 +41,8 @@ The map page gets all of its data through four client natives, each wrapped in o
 | `GetMapPOIs(offset)` | every POI, 500 per page |
 | `GetMapBlips()` | the blips this player sees |
 
-The waypoint uses `AddBlip` with `visibleTo = { source }` and `SetResourceKvp` on the server. Nothing else, so
-copy this resource to make your own map.
+The waypoint uses `AddBlip` with `visibleTo = { source }` and `SetResourceKvp`: on the server for an `ensure`, and in the
+client script, for each server, for the next time you play. Nothing else, so copy this resource to make your own map.
 
 Open `html/index.html?demo=1` in a browser to work on the page with generated data.
 
@@ -76,6 +77,6 @@ TriggerEvent('d8-map:close')
 Server:
 
 ```lua
-exports['d8-map']:SetWaypoint(source, x, z, 'Meeting point') -- returns false outside the world
+exports['d8-map']:SetWaypoint(source, x, z, 'Meeting point') -- returns false outside the world; for this session only
 exports['d8-map']:ClearWaypoint(source)
 ```

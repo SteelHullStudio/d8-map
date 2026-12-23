@@ -88,6 +88,20 @@ end
 -- The player's own map choices, the same on every server.
 local prefs = Memory.load('prefs', cleanPrefs, nil)
 
+-- The waypoint the player set themselves, for the server they are on (or the world of their own): it is there again when
+-- they come back. One that another resource sets or clears through the exports counts for this session only.
+local own = Memory.load('waypoint', function(v)
+    local x, z = tonumber(type(v) == 'table' and v.x), tonumber(type(v) == 'table' and v.z)
+    if not x or not z or x ~= x or z ~= z then return nil end
+    return { x = x, z = z, label = tostring(v.label or 'Waypoint'):sub(1, 60) }
+end, nil, 'server')
+
+local function keepWaypoint(wp)
+    if not wp and not own then return end
+    own = wp
+    Memory.save('waypoint', wp or {}, 'server')
+end
+
 -- The live position, when the game has the player loaded; otherwise the last one we heard of.
 local function samplePlayer()
     local ped = PlayerPedId()
@@ -147,6 +161,7 @@ AddEventHandler('playerLocationChanged', function(loc)
     if waypoint and reach > 0 then
         local dx, dz = player.x - waypoint.x, player.z - waypoint.z
         if dx * dx + dz * dz <= reach * reach then
+            if own and math.abs(own.x - waypoint.x) < 1 and math.abs(own.z - waypoint.z) < 1 then keepWaypoint(nil) end
             setLocalWaypoint(nil)
             TriggerServerEvent('d8-map:clearWaypoint')
             Notify('Waypoint reached', { type = 'success' })
@@ -167,9 +182,15 @@ AddEventHandler('onClientResourceStop', function(name)
     if name == GetCurrentResourceName() then closeMap() end
 end)
 
--- After an ensure the waypoint is only known to the server (kept on disk there): ask for it again.
+-- After an ensure the server still knows the waypoint (kept on disk there): ask for it again. A player who comes back
+-- gives the one they left with.
 AddEventHandler('onClientResourceStart', function(name, restarted)
-    if name == GetCurrentResourceName() and restarted then TriggerServerEvent('d8-map:resync') end
+    if name ~= GetCurrentResourceName() then return end
+    if restarted then
+        TriggerServerEvent('d8-map:resync')
+    elseif own then
+        TriggerServerEvent('d8-map:resync', own.x, own.z, own.label)
+    end
 end)
 
 RegisterCommand('+d8_map', function()
@@ -229,11 +250,14 @@ end)
 RegisterNUICallback('setWaypoint', function(data, cb)
     local x, z = tonumber(data and data.x), tonumber(data and data.z)
     if not x or not z then cb({ ok = false }) return end
-    TriggerServerEvent('d8-map:setWaypoint', x, z, tostring(data.label or 'Waypoint'):sub(1, 60))
+    local label = tostring(data.label or 'Waypoint'):sub(1, 60)
+    keepWaypoint({ x = x, z = z, label = label })
+    TriggerServerEvent('d8-map:setWaypoint', x, z, label)
     cb({ ok = true })
 end)
 
 RegisterNUICallback('clearWaypoint', function(_, cb)
+    keepWaypoint(nil)
     setLocalWaypoint(nil)
     TriggerServerEvent('d8-map:clearWaypoint')
     cb({ ok = true })
