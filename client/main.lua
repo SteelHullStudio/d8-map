@@ -5,6 +5,9 @@
 local isOpen = false
 local waypoint = nil -- { x, y, z, label } as the server last told us
 local player = { x = 0, z = 0, heading = 0 }
+-- Day8 gives the page the place itself while the map is open (SetNuiLocation), so a player who walks with the map closed
+-- costs nothing. An older Day8 has only the event.
+local setNuiLocation = rawget(_G, 'SetNuiLocation')
 
 local function cfg(key, default)
     if Config and Config[key] ~= nil then return Config[key] end
@@ -119,6 +122,7 @@ local function openMap(opts)
         and { x = tonumber(opts.center.x), z = tonumber(opts.center.z) } or nil
     isOpen = true
     SetNuiFocus(true, true)
+    if setNuiLocation then setNuiLocation(true) end
     local col = cfg('WaypointColor', {})
     SendNUIMessage({
         action = 'open',
@@ -142,6 +146,7 @@ local function closeMap()
     if not isOpen then return end
     isOpen = false
     SetNuiFocus(false, false)
+    if setNuiLocation then setNuiLocation(false) end
     SendNUIMessage({ action = 'close' })
 end
 
@@ -150,27 +155,51 @@ local function setLocalWaypoint(wp)
     SendNUIMessage({ action = 'waypoint', waypoint = waypoint or false })
 end
 
--- Position and heading for the arrow. The event only fires on real changes, so it costs nothing while standing still.
-AddEventHandler('playerLocationChanged', function(loc)
-    if type(loc) ~= 'table' or type(loc.pos) ~= 'table' then return end
-    player.x, player.z = tonumber(loc.pos.x) or player.x, tonumber(loc.pos.z) or player.z
-    player.heading = tonumber(loc.heading) or player.heading
-    if isOpen then SendNUIMessage({ action = 'player', player = player }) end
-
+-- Is the player at the waypoint? Then it is cleared. Returns how far there still is to go, or nil without a waypoint.
+local function checkWaypoint(x, z)
     local reach = tonumber(cfg('WaypointReachedDistance', 20)) or 0
-    if waypoint and reach > 0 then
-        local dx, dz = player.x - waypoint.x, player.z - waypoint.z
-        if dx * dx + dz * dz <= reach * reach then
-            if own and math.abs(own.x - waypoint.x) < 1 and math.abs(own.z - waypoint.z) < 1 then keepWaypoint(nil) end
-            setLocalWaypoint(nil)
-            TriggerServerEvent('d8-map:clearWaypoint')
-            Notify('Waypoint reached', { type = 'success' })
+    if not waypoint or reach <= 0 then return nil end
+    local dx, dz = x - waypoint.x, z - waypoint.z
+    local left = math.sqrt(dx * dx + dz * dz) - reach
+    if left > 0 then return left end
+    if own and math.abs(own.x - waypoint.x) < 1 and math.abs(own.z - waypoint.z) < 1 then keepWaypoint(nil) end
+    setLocalWaypoint(nil)
+    TriggerServerEvent('d8-map:clearWaypoint')
+    Notify('Waypoint reached', { type = 'success' })
+    return nil
+end
+
+-- Only while there is a waypoint: is the player there yet? Far away it looks once a second, close by up to ten times, so
+-- that one beside the road is not missed at 200 km/h.
+local watching = false
+local function watchWaypoint()
+    if watching or not setNuiLocation or not waypoint then return end
+    watching = true
+    CreateThread(function()
+        local wait = 100
+        while waypoint do
+            Wait(wait)
+            local pos = GetEntityCoords(PlayerPedId())
+            local left = pos and checkWaypoint(pos.x, pos.z)
+            wait = left and math.max(100, math.min(1000, math.floor(left / 80 * 1000))) or 1000
         end
-    end
-end)
+        watching = false
+    end)
+end
+
+if not setNuiLocation then
+    AddEventHandler('playerLocationChanged', function(loc)
+        if type(loc) ~= 'table' or type(loc.pos) ~= 'table' then return end
+        player.x, player.z = tonumber(loc.pos.x) or player.x, tonumber(loc.pos.z) or player.z
+        player.heading = tonumber(loc.heading) or player.heading
+        if isOpen then SendNUIMessage({ action = 'player', player = player }) end
+        checkWaypoint(player.x, player.z)
+    end)
+end
 
 RegisterNetEvent('d8-map:waypoint', function(wp)
     setLocalWaypoint(wp)
+    watchWaypoint()
 end)
 
 -- Local events so other resources (the showcase, a phone app, a tutorial) can open the map on a spot.

@@ -664,18 +664,25 @@
         }
     });
 
+    function showPlayer(x, z, heading) {
+        state.player = { x: Number(x) || 0, z: Number(z) || 0, heading: Number(heading) || 0 };
+        $('me').textContent = 'You · ' + fmtCoord(state.player.x, state.player.z);
+        renderWaypoint();
+        draw();
+    }
+
     window.addEventListener('message', (e) => {
         const d = e.data;
         if (!d || typeof d !== 'object') return;
-        if (d.action === 'open') {
+        if (d.type === 'day8:location') {   // from Day8 itself, while the map is open
+            const at = d.location;
+            if (state.open && at && at.pos) showPlayer(at.pos.x, at.pos.z, at.heading);
+        } else if (d.action === 'open') {
             openMap(d);
         } else if (d.action === 'close') {
             closeMap();
         } else if (d.action === 'player' && d.player) {
-            state.player = { x: Number(d.player.x) || 0, z: Number(d.player.z) || 0, heading: Number(d.player.heading) || 0 };
-            $('me').textContent = 'You · ' + fmtCoord(state.player.x, state.player.z);
-            renderWaypoint();
-            draw();
+            showPlayer(d.player.x, d.player.z, d.player.heading);
         } else if (d.action === 'waypoint') {
             state.waypoint = d.waypoint || null;
             renderWaypoint();
