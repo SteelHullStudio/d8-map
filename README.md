@@ -6,6 +6,8 @@
 A free resource for servers of 7 Days to Die 3.5 that run [Day8](https://day8.steelhullstudio.nl/). Players install nothing by hand: the Day8 Launcher brings it. Questions, bugs and ideas: [issues](https://github.com/SteelHullStudio/d8-map/issues).
 <!-- links -->
 
+![The full world map with roads, water and every POI](https://raw.githubusercontent.com/SteelHullStudio/d8-addons/main/docs/pictures/d8-map.jpg)
+
 A full-screen world map for any Day8 server, in the DAY8 Minimal Dark look of the other d8 addons.
 
 - The world image (roads, water, biomes, relief), standard or HD, with drag-pan and wheel-zoom
@@ -18,6 +20,14 @@ A full-screen world map for any Day8 server, in the DAY8 Minimal Dark look of th
 - The world coordinates under the cursor (`1050 E · 692 N`, negative values read as W / S)
 
 Open and close with `M` (rebindable in the Day8 key settings) or `Esc`. `C` centres the map on you.
+
+## Install
+
+1. Download the Day8 Addons pack from [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/14618), or only `d8-map-<version>.zip` from the [releases](https://github.com/SteelHullStudio/d8-map/releases).
+2. Unzip into the server folder (with the pack, you only need `resources/d8-map`).
+3. Add `ensure d8-map` to `day8.cfg` and restart the server.
+
+Needs Day8Core 0.7.174 or newer. Settings are under Config below.
 
 ## One press, one map
 
@@ -87,7 +97,7 @@ exports['d8-map']:SetWaypoint(source, x, z, 'Meeting point') -- returns false ou
 exports['d8-map']:ClearWaypoint(source)
 ```
 
-## For films and showcases: SetSpotlight
+## For developers: SetSpotlight (films and showcases)
 
 Client export, the same in every d8 screen the showcase film shows (d8-minimap, d8-radar, d8-weight, d8-crops, d8-map,
 d8-buildassist, d8-autosort, d8-doors):
