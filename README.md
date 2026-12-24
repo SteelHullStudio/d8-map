@@ -69,8 +69,6 @@ Client:
 exports['d8-map']:OpenMap({ center = { x = 100, z = -250 }, zoom = 4 }) -- both optional
 exports['d8-map']:CloseMap()
 exports['d8-map']:IsOpen()
-exports['d8-map']:SetSpotlight({ place = 'frame', safe = { top = 0.12, bottom = 0.12, side = 0.04 }, by = 'd8-tour' })
-exports['d8-map']:SetSpotlight(nil)   -- for films and showcases: the map inside a frame, see d8-tour's README
 
 TriggerEvent('d8-map:open', { center = { x = 100, z = -250 }, zoom = 4 })
 TriggerEvent('d8-map:close')
@@ -82,3 +80,24 @@ Server:
 exports['d8-map']:SetWaypoint(source, x, z, 'Meeting point') -- returns false outside the world; for this session only
 exports['d8-map']:ClearWaypoint(source)
 ```
+
+## For films and showcases: SetSpotlight
+
+Client export, the same in every d8 screen the showcase film shows (d8-minimap, d8-radar, d8-weight, d8-crops, d8-map,
+d8-buildassist, d8-autosort, d8-doors):
+
+```lua
+local e = exports['d8-map']
+e.SetSpotlight(e, { place = 'frame', scale = 2, safe = { top = 0.12, bottom = 0.12, side = 0.04 },
+    by = GetCurrentResourceName() })
+-- ... film the screen ...
+e.SetSpotlight(e, nil)   -- back to the player's own place and size
+```
+
+- `place`: `center` (the middle of the safe frame, at most `scale` times larger, never past it), `lift` (where it is,
+  raised above the frame's bottom edge) or `frame` (a full-screen page inside the frame). Without `place`, this
+  resource uses `frame`.
+- `safe`: the part of the screen kept free at the top, the bottom and the sides (the film's bars are 9.5% high).
+- Nothing is saved: the player's own position and size stay as they set them. When the resource named in `by` stops
+  or restarts, the screen goes back by itself.
+- d8-tour uses it for every stop whose subject is a screen (`spotlight = { resource = 'd8-map' }`); see its README.
