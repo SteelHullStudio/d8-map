@@ -69,6 +69,8 @@ Client:
 exports['d8-map']:OpenMap({ center = { x = 100, z = -250 }, zoom = 4 }) -- both optional
 exports['d8-map']:CloseMap()
 exports['d8-map']:IsOpen()
+exports['d8-map']:SetSpotlight({ place = 'frame', safe = { top = 0.12, bottom = 0.12, side = 0.04 }, by = 'd8-tour' })
+exports['d8-map']:SetSpotlight(nil)   -- for films and showcases: the map inside a frame, see d8-tour's README
 
 TriggerEvent('d8-map:open', { center = { x = 100, z = -250 }, zoom = 4 })
 TriggerEvent('d8-map:close')
