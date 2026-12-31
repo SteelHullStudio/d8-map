@@ -10,7 +10,7 @@ local hudTheme = nil
 -- costs nothing. An older Day8 has only the event.
 local setNuiLocation = rawget(_G, 'SetNuiLocation')
 
-local CUSTOM_HUD_RESOURCES = { 'd8-custom-hud-v1', 'd8-custom-hud-v2', 'd8-custom-hud-v3', 'd8-custom-hud' }
+local CUSTOM_HUD_RESOURCES = { 'd8-custom-hud-v1', 'd8-custom-hud-v2', 'd8-custom-hud-v3', 'd8-custom-hud-v4', 'd8-custom-hud' }
 
 local function readCustomHudTheme()
     if type(exports) ~= 'table' then return hudTheme end
