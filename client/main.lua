@@ -10,15 +10,21 @@ local hudTheme = nil
 -- costs nothing. An older Day8 has only the event.
 local setNuiLocation = rawget(_G, 'SetNuiLocation')
 
+local CUSTOM_HUD_RESOURCES = { 'd8-custom-hud-v1', 'd8-custom-hud-v2', 'd8-custom-hud-v3', 'd8-custom-hud' }
+
 local function readCustomHudTheme()
     if type(exports) ~= 'table' then return hudTheme end
-    local ok, pal = pcall(function()
-        local h = exports['d8-custom-hud']
-        if h and h.GetActiveTheme then return h:GetActiveTheme() end
-        return nil
-    end)
-    if ok and type(pal) == 'table' then
-        hudTheme = pal
+    for i = 1, #CUSTOM_HUD_RESOURCES do
+        local name = CUSTOM_HUD_RESOURCES[i]
+        local ok, pal = pcall(function()
+            local h = exports[name]
+            if h and h.GetActiveTheme then return h:GetActiveTheme() end
+            return nil
+        end)
+        if ok and type(pal) == 'table' then
+            hudTheme = pal
+            return hudTheme
+        end
     end
     return hudTheme
 end
@@ -231,9 +237,12 @@ end)
 
 -- An ensure while the map is open: give the cursor back before this instance goes away.
 AddEventHandler('onClientResourceStop', function(name)
-    if name == 'd8-custom-hud' then
-        hudTheme = nil
-        SendNUIMessage({ action = 'theme', theme = false })
+    for i = 1, #CUSTOM_HUD_RESOURCES do
+        if name == CUSTOM_HUD_RESOURCES[i] then
+            hudTheme = nil
+            SendNUIMessage({ action = 'theme', theme = false })
+            break
+        end
     end
     if name == GetCurrentResourceName() then closeMap() end
 end)
