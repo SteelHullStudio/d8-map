@@ -5,9 +5,23 @@
 local isOpen = false
 local waypoint = nil -- { x, y, z, label } as the server last told us
 local player = { x = 0, z = 0, heading = 0 }
+local hudTheme = nil
 -- Day8 gives the page the place itself while the map is open (SetNuiLocation), so a player who walks with the map closed
 -- costs nothing. An older Day8 has only the event.
 local setNuiLocation = rawget(_G, 'SetNuiLocation')
+
+local function readCustomHudTheme()
+    if type(exports) ~= 'table' then return hudTheme end
+    local ok, pal = pcall(function()
+        local h = exports['d8-custom-hud']
+        if h and h.GetActiveTheme then return h:GetActiveTheme() end
+        return nil
+    end)
+    if ok and type(pal) == 'table' then
+        hudTheme = pal
+    end
+    return hudTheme
+end
 
 local function cfg(key, default)
     if Config and Config[key] ~= nil then return Config[key] end
@@ -123,6 +137,7 @@ local function openMap(opts)
     isOpen = true
     SetNuiFocus(true, true)
     if setNuiLocation then setNuiLocation(true) end
+    if type(TriggerEvent) == 'function' then TriggerEvent('d8-map:opened') end
     local col = cfg('WaypointColor', {})
     SendNUIMessage({
         action = 'open',
@@ -131,6 +146,7 @@ local function openMap(opts)
         center = center or false,
         zoom = tonumber(opts.zoom) or false,
         prefs = prefs or false,
+        theme = readCustomHudTheme() or false,
         settings = {
             key = cfg('Key', 'M') and tostring(cfg('Key', 'M')) or '',
             hd = cfg('HdByDefault', false) == true,
@@ -148,6 +164,7 @@ local function closeMap()
     SetNuiFocus(false, false)
     if setNuiLocation then setNuiLocation(false) end
     SendNUIMessage({ action = 'close' })
+    if type(TriggerEvent) == 'function' then TriggerEvent('d8-map:closed') end
 end
 
 local function setLocalWaypoint(wp)
@@ -206,8 +223,18 @@ end)
 AddEventHandler('d8-map:open', function(opts) openMap(opts) end)
 AddEventHandler('d8-map:close', function() closeMap() end)
 
+-- Optional theme sync with d8-custom-hud when both run on the same server.
+AddEventHandler('d8-custom-hud:themeChanged', function(palette)
+    hudTheme = type(palette) == 'table' and palette or nil
+    SendNUIMessage({ action = 'theme', theme = hudTheme or false })
+end)
+
 -- An ensure while the map is open: give the cursor back before this instance goes away.
 AddEventHandler('onClientResourceStop', function(name)
+    if name == 'd8-custom-hud' then
+        hudTheme = nil
+        SendNUIMessage({ action = 'theme', theme = false })
+    end
     if name == GetCurrentResourceName() then closeMap() end
 end)
 

@@ -710,6 +710,22 @@
         requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));   // a canvas page measures itself again
     }
 
+    function applyTheme(theme) {
+        const root = document.documentElement.style;
+        const props = ['--bg', '--deep', '--panel', '--panel-alt', '--border', '--text', '--muted', '--accent', '--accent-hover'];
+        if (!theme || typeof theme !== 'object') {
+            props.forEach((p) => root.removeProperty(p));
+            return;
+        }
+        if (theme.panel) { root.setProperty('--bg', theme.panel); root.setProperty('--deep', theme.panel); root.setProperty('--panel', theme.panel); }
+        if (theme.panelAlt) root.setProperty('--panel-alt', theme.panelAlt);
+        if (theme.border) root.setProperty('--border', theme.border);
+        if (theme.text) root.setProperty('--text', theme.text);
+        if (theme.muted) root.setProperty('--muted', theme.muted);
+        if (theme.accent) root.setProperty('--accent', theme.accent);
+        if (theme.accentBright) root.setProperty('--accent-hover', theme.accentBright);
+    }
+
     window.addEventListener('message', (e) => {
         const d = e.data;
         if (!d || typeof d !== 'object') return;
@@ -718,7 +734,10 @@
             const at = d.location;
             if (state.open && at && at.pos) showPlayer(at.pos.x, at.pos.z, at.heading);
         } else if (d.action === 'open') {
+            if (d.theme !== undefined) applyTheme(d.theme);
             openMap(d);
+        } else if (d.action === 'theme') {
+            applyTheme(d.theme);
         } else if (d.action === 'close') {
             closeMap();
         } else if (d.action === 'player' && d.player) {
